@@ -30,7 +30,8 @@ import {
   Upload,
   Mail,
   CreditCard,
-  Check
+  Check,
+  ChevronLeft
 } from 'lucide-react';
 
 const formatINR = (num) => {
@@ -59,7 +60,11 @@ const INITIAL_LISTINGS = [
     mapX: 30,
     mapY: 35,
     distance: 12.1,
-    image: 'https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&q=80&w=800',
+    images: [
+      'https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&q=80&w=800',
+      'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&q=80&w=800',
+      'https://images.unsplash.com/photo-1611016186353-9af58c69a533?auto=format&fit=crop&q=80&w=800'
+    ],
     featured: true,
     views: 412,
     seller: {
@@ -88,7 +93,11 @@ const INITIAL_LISTINGS = [
     mapX: 70,
     mapY: 75,
     distance: 45.3,
-    image: 'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&q=80&w=800',
+    images: [
+      'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&q=80&w=800',
+      'https://images.unsplash.com/photo-1449426468159-d96dbf08f19f?auto=format&fit=crop&q=80&w=800',
+      'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&q=80&w=800'
+    ],
     featured: true,
     views: 840,
     seller: {
@@ -117,7 +126,10 @@ const INITIAL_LISTINGS = [
     mapX: 20,
     mapY: 55,
     distance: 38.2,
-    image: 'https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&q=80&w=800',
+    images: [
+      'https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&q=80&w=800',
+      'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&q=80&w=800'
+    ],
     featured: false,
     views: 299,
     seller: {
@@ -146,7 +158,10 @@ const INITIAL_LISTINGS = [
     mapX: 25,
     mapY: 20,
     distance: 12.8,
-    image: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&q=80&w=800',
+    images: [
+      'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&q=80&w=800',
+      'https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&q=80&w=800'
+    ],
     featured: false,
     views: 188,
     seller: {
@@ -168,10 +183,18 @@ const PRESET_MOCK_BUYERS = [
 ];
 
 export default function App() {
-  const [listings, setListings] = useState(INITIAL_LISTINGS);
-  const [favorites, setFavorites] = useState(['car-1', 'bike-1']);
+  const [listings, setListings] = useState(() => {
+    const saved = localStorage.getItem('vehigo_listings');
+    return saved ? JSON.parse(saved) : INITIAL_LISTINGS;
+  });
+
+  const [favorites, setFavorites] = useState(() => {
+    const saved = localStorage.getItem('vehigo_favorites');
+    return saved ? JSON.parse(saved) : ['car-1', 'bike-1'];
+  });
+
   const [locationQuery, setLocationQuery] = useState('Patna, Bihar');
-  const [radiusFilter, setRadiusFilter] = useState(50); // Expanded max radius to 100km, default is 50km
+  const [radiusFilter, setRadiusFilter] = useState(50); 
   const [selectedType, setSelectedType] = useState('all'); 
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -182,6 +205,7 @@ export default function App() {
   const [showNotificationsDropdown, setShowNotificationsDropdown] = useState(false);
   const [showSellModal, setShowSellModal] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState(null);
+  const [activeModalImageIndex, setActiveModalImageIndex] = useState(0);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [pendingListing, setPendingListing] = useState(null);
   const [isPaying, setIsPaying] = useState(false);
@@ -189,7 +213,7 @@ export default function App() {
   const [showNotification, setShowNotification] = useState(null); 
 
   const fileInputRef = useRef(null);
-  const [uploadedImageBase64, setUploadedImageBase64] = useState('');
+  const [uploadedImages, setUploadedImages] = useState([]); // Array of base64 images
 
   const [sellForm, setSellForm] = useState({
     title: '',
@@ -197,7 +221,7 @@ export default function App() {
     category: 'Supercars',
     brand: '',
     model: '',
-    year: 2025,
+    year: 2026,
     price: '',
     mileage: '',
     fuel: 'Petrol',
@@ -225,20 +249,23 @@ export default function App() {
     ]
   };
 
-  const [chats, setChats] = useState([
-    {
-      id: 'chat-init-1',
-      vehicleId: 'car-1',
-      vehicleTitle: 'Porsche 911 Carrera S',
-      buyerName: 'Karan Malhotra',
-      buyerAvatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&q=80&w=100',
-      messages: [
-        { sender: 'buyer', text: 'Hi! Is this Porsche still available for inspection at Boring Road?', time: '11:20 AM' },
-        { sender: 'seller', text: 'Yes, it is! Located near Boring Road roundabout.', time: '11:22 AM' },
-        { sender: 'buyer', text: 'Excellent. Is the price slightly negotiable? I can pay today.', time: '11:25 AM' }
-      ]
-    }
-  ]);
+  const [chats, setChats] = useState(() => {
+    const saved = localStorage.getItem('vehigo_chats');
+    return saved ? JSON.parse(saved) : [
+      {
+        id: 'chat-init-1',
+        vehicleId: 'car-1',
+        vehicleTitle: 'Porsche 911 Carrera S',
+        buyerName: 'Karan Malhotra',
+        buyerAvatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&q=80&w=100',
+        messages: [
+          { sender: 'buyer', text: 'Hi! Is this Porsche still available for inspection at Boring Road?', time: '11:20 AM' },
+          { sender: 'seller', text: 'Yes, it is! Located near Boring Road roundabout.', time: '11:22 AM' },
+          { sender: 'buyer', text: 'Excellent. Is the price slightly negotiable? I can pay today.', time: '11:25 AM' }
+        ]
+      }
+    ];
+  });
 
   const [activeChatId, setActiveChatId] = useState('chat-init-1');
   const [currentMessageInput, setCurrentMessageInput] = useState('');
@@ -249,6 +276,24 @@ export default function App() {
   ]);
 
   const [gpsLoading, setGpsLoading] = useState(false);
+
+  // FIX: Corrected from localStorage.getItem to localStorage.setItem!
+  useEffect(() => {
+    localStorage.setItem('vehigo_listings', JSON.stringify(listings));
+  }, [listings]);
+
+  useEffect(() => {
+    localStorage.setItem('vehigo_favorites', JSON.stringify(favorites));
+  }, [favorites]);
+
+  useEffect(() => {
+    localStorage.setItem('vehigo_chats', JSON.stringify(chats));
+  }, [chats]);
+
+  // Set the first image as default whenever a new vehicle is selected in the inspector modal
+  useEffect(() => {
+    setActiveModalImageIndex(0);
+  }, [selectedVehicle]);
 
   const triggerSimulatedBuyer = (newAdTitle, newAdId, premiumTier) => {
     const delay = premiumTier === 'platinum' ? 3000 : premiumTier === 'gold' ? 6000 : 12000;
@@ -290,15 +335,29 @@ export default function App() {
     }, 4500);
   };
 
+  // MULTI-IMAGE UPLOADER CONTROLLER (Max 3 Images)
   const handleImageFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+
+    const remainingSlots = 3 - uploadedImages.length;
+    const filesToProcess = files.slice(0, remainingSlots);
+
+    if (files.length > remainingSlots) {
+      triggerToast("⚠️ Max 3 images allowed per listing.");
+    }
+
+    filesToProcess.forEach(file => {
       const reader = new FileReader();
       reader.onloadend = () => {
-        setUploadedImageBase64(reader.result);
+        setUploadedImages(prev => [...prev, reader.result]);
       };
       reader.readAsDataURL(file);
-    }
+    });
+  };
+
+  const handleRemoveUploadedImage = (indexToRemove) => {
+    setUploadedImages(prev => prev.filter((_, idx) => idx !== indexToRemove));
   };
 
   const handleClearAllNotifications = () => {
@@ -403,9 +462,12 @@ export default function App() {
       return;
     }
 
-    const resolvedImage = uploadedImageBase64 || sellForm.image || (sellForm.type === 'car' 
-      ? presetVehicleImages.car[Math.floor(Math.random() * presetVehicleImages.car.length)] 
-      : presetVehicleImages.bike[Math.floor(Math.random() * presetVehicleImages.bike.length)]);
+    // Fallback to random presets if the user uploaded absolutely nothing
+    const resolvedImages = uploadedImages.length > 0 
+      ? uploadedImages 
+      : (sellForm.type === 'car' 
+          ? [presetVehicleImages.car[Math.floor(Math.random() * presetVehicleImages.car.length)]] 
+          : [presetVehicleImages.bike[Math.floor(Math.random() * presetVehicleImages.bike.length)]]);
 
     const listingDraft = {
       id: `user-ad-${Date.now()}`,
@@ -423,7 +485,7 @@ export default function App() {
       mapX: sellForm.mapX,
       mapY: sellForm.mapY,
       distance: parseFloat((Math.random() * 4 + 0.5).toFixed(1)),
-      image: resolvedImage,
+      images: resolvedImages, // Array of images
       featured: sellForm.premiumTier !== 'basic',
       views: 1,
       seller: {
@@ -449,7 +511,7 @@ export default function App() {
     setListings([finalListing, ...listings]);
     setShowSellModal(false);
     setActiveTab('explore');
-    setUploadedImageBase64('');
+    setUploadedImages([]);
     triggerToast(`🎉 Ad published! Your listing for ${finalListing.title} is now active.`);
     triggerSimulatedBuyer(finalListing.title, finalListing.id, 'basic');
   };
@@ -471,7 +533,7 @@ export default function App() {
         setPendingListing(null);
         setShowSellModal(false);
         setActiveTab('explore');
-        setUploadedImageBase64('');
+        setUploadedImages([]);
 
         triggerToast(`🔥 Sponsored listing active! Payment successfully completed.`);
         triggerSimulatedBuyer(finalListing.title, finalListing.id, sellForm.premiumTier);
@@ -655,7 +717,7 @@ export default function App() {
             {/* Premium Sell Call-to-Action */}
             <button 
               onClick={() => {
-                setUploadedImageBase64('');
+                setUploadedImages([]);
                 setShowSellModal(true);
               }}
               className="bg-gradient-to-r from-orange-500 to-indigo-600 hover:from-orange-600 hover:to-indigo-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg shadow-indigo-600/20 flex items-center gap-2 transform active:scale-95 transition-all"
@@ -682,7 +744,6 @@ export default function App() {
         </div>
       </div>
 
-      {}
       {activeTab === 'explore' && (
         <section className="relative overflow-hidden pt-12 pb-14 px-4 sm:px-6 lg:px-8 border-b border-slate-900 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-900/30 via-slate-950 to-slate-950">
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none overflow-hidden">
@@ -776,8 +837,8 @@ export default function App() {
                   </h4>
                   <button 
                     onClick={() => {
-                      setPriceRange(10000000); // Reset to 1 Cr
-                      setRadiusFilter(100); // Expanded up to 100 km max
+                      setPriceRange(10000000); 
+                      setRadiusFilter(100); 
                       setSearchQuery('');
                       setSelectedCategory('All');
                       setSelectedType('all');
@@ -839,7 +900,6 @@ export default function App() {
 
               </div>
 
-              {}
               <div className="lg:col-span-3 space-y-6">
                 
                 <div className="flex items-center justify-between">
@@ -892,37 +952,40 @@ export default function App() {
                       ))}
 
                       {/* Dynamic Vehicle Listing Pins */}
-                      {filteredListings.map((vehicle) => (
-                        <div
-                          key={vehicle.id}
-                          className="absolute group z-10"
-                          style={{ left: `${vehicle.mapX}%`, top: `${vehicle.mapY}%` }}
-                        >
-                          {/* Map Pin Marker */}
-                          <button
-                            onClick={() => setSelectedVehicle(vehicle)}
-                            className={`p-2 rounded-full transition-all flex items-center justify-center shadow-lg relative transform hover:scale-125 ${
-                              vehicle.featured 
-                                ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white animate-bounce' 
-                                : 'bg-indigo-600 text-white'
-                            }`}
+                      {filteredListings.map((vehicle) => {
+                        const mainImg = vehicle.images && vehicle.images.length > 0 ? vehicle.images[0] : (vehicle.image || '');
+                        return (
+                          <div
+                            key={vehicle.id}
+                            className="absolute group z-10"
+                            style={{ left: `${vehicle.mapX}%`, top: `${vehicle.mapY}%` }}
                           >
-                            {vehicle.type === 'car' ? <Car size={14} /> : <Bike size={14} />}
-                            
-                            {/* Proximity Indicator Pulse */}
-                            <span className="absolute -inset-1 rounded-full bg-indigo-500/20 animate-ping pointer-events-none" />
-                          </button>
+                            {/* Map Pin Marker */}
+                            <button
+                              onClick={() => setSelectedVehicle(vehicle)}
+                              className={`p-2 rounded-full transition-all flex items-center justify-center shadow-lg relative transform hover:scale-125 ${
+                                vehicle.featured 
+                                  ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white animate-bounce' 
+                                  : 'bg-indigo-600 text-white'
+                              }`}
+                            >
+                              {vehicle.type === 'car' ? <Car size={14} /> : <Bike size={14} />}
+                              
+                              {/* Proximity Indicator Pulse */}
+                              <span className="absolute -inset-1 rounded-full bg-indigo-500/20 animate-ping pointer-events-none" />
+                            </button>
 
-                          {/* Hover Tooltip card */}
-                          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 bg-slate-900 border border-slate-700 p-2.5 rounded-xl shadow-2xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none w-44 z-30 space-y-1.5">
-                            <img src={vehicle.image} alt={vehicle.title} className="h-20 w-full object-cover rounded-lg" />
-                            <div>
-                              <p className="text-[10px] font-bold text-indigo-400 truncate">{vehicle.title}</p>
-                              <p className="text-xs font-black text-white">{formatINR(vehicle.price)}</p>
+                            {/* Hover Tooltip card */}
+                            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 bg-slate-900 border border-slate-700 p-2.5 rounded-xl shadow-2xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none w-44 z-30 space-y-1.5">
+                              {mainImg && <img src={mainImg} alt={vehicle.title} className="h-20 w-full object-cover rounded-lg" />}
+                              <div>
+                                <p className="text-[10px] font-bold text-indigo-400 truncate">{vehicle.title}</p>
+                                <p className="text-xs font-black text-white">{formatINR(vehicle.price)}</p>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
 
                       {/* Map Hub Legend */}
                       <div className="absolute bottom-4 left-4 bg-slate-900/90 backdrop-blur-md border border-slate-800 p-3 rounded-2xl text-[10px] space-y-1.5 z-20">
@@ -943,111 +1006,116 @@ export default function App() {
                 ) : (
                   /* VIEW 2: STANDARD DISCOVERY GRID */
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fade-in">
-                    {filteredListings.map((vehicle) => (
-                      <div 
-                        key={vehicle.id}
-                        className="group bg-slate-900/80 border border-slate-800/80 rounded-3xl overflow-hidden hover:border-indigo-500/50 hover:shadow-xl hover:shadow-indigo-500/5 transition-all duration-300 flex flex-col justify-between"
-                      >
-                        {/* Image Header with Tags */}
-                        <div className="relative h-56 w-full overflow-hidden bg-slate-950">
-                          <img 
-                            src={vehicle.image} 
-                            alt={vehicle.title} 
-                            className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-80" />
-
-                          {/* Float Tags */}
-                          <div className="absolute top-4 left-4 flex flex-col gap-1.5">
-                            {vehicle.featured && (
-                              <span className="bg-gradient-to-r from-orange-500 to-amber-500 text-white text-[10px] font-black tracking-widest uppercase px-3 py-1 rounded-lg flex items-center gap-1 shadow-md">
-                                <Sparkles size={10} className="fill-white" />
-                                <span>SPOTLIGHT GOLD</span>
-                              </span>
-                            )}
-                            <span className="bg-slate-950/80 backdrop-blur-md text-indigo-300 text-[10px] font-black tracking-widest uppercase px-2.5 py-1 rounded-lg w-fit">
-                              {vehicle.year}
-                            </span>
-                          </div>
-
-                          <button 
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleFavorite(vehicle.id);
-                            }}
-                            className="absolute top-4 right-4 p-2 bg-slate-950/70 backdrop-blur-md rounded-xl text-slate-300 hover:text-rose-500 hover:scale-105 transition-all"
-                          >
-                            <Heart size={16} className={favorites.includes(vehicle.id) ? "fill-rose-500 text-rose-500" : ""} />
-                          </button>
-
-                          {/* Price Tag Overlay */}
-                          <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between">
-                            <div>
-                              <p className="text-xs text-indigo-300 font-bold uppercase tracking-widest">{vehicle.brand}</p>
-                              <h3 className="font-black text-lg text-white group-hover:text-indigo-400 transition">{vehicle.title}</h3>
-                            </div>
-                            <div className="bg-indigo-600 px-3.5 py-1.5 rounded-xl font-black text-xs text-white shadow-lg">
-                              {formatINR(vehicle.price)}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Specs Strip */}
-                        <div className="p-5 space-y-4">
-                          <div className="grid grid-cols-3 gap-2 bg-slate-950/40 p-2.5 rounded-2xl border border-slate-800/60 text-center">
-                            <div>
-                              <p className="text-[9px] text-slate-500 font-extrabold uppercase">Mileage</p>
-                              <p className="text-xs font-semibold text-slate-200 mt-0.5">{vehicle.mileage}</p>
-                            </div>
-                            <div>
-                              <p className="text-[9px] text-slate-500 font-extrabold uppercase">Fuel</p>
-                              <p className="text-xs font-semibold text-slate-200 mt-0.5">{vehicle.fuel}</p>
-                            </div>
-                            <div>
-                              <p className="text-[9px] text-slate-500 font-extrabold uppercase">Gearbox</p>
-                              <p className="text-xs font-semibold text-slate-200 mt-0.5 truncate">{vehicle.transmission}</p>
-                            </div>
-                          </div>
-
-                          {/* Location & Seller Info */}
-                          <div className="flex items-center justify-between text-xs text-slate-400">
-                            <span className="flex items-center gap-1.5 text-slate-300 font-medium truncate max-w-[160px]">
-                              <MapPin size={13} className="text-orange-400 flex-shrink-0" />
-                              <span className="truncate">{vehicle.location}</span>
-                            </span>
-                            <span className="bg-indigo-950 text-indigo-300 text-[10px] px-2 py-0.5 rounded-full font-bold">
-                              {vehicle.distance} km away
-                            </span>
-                          </div>
-
-                          {/* Action Button Strip */}
-                          <div className="flex items-center gap-2 pt-2 border-t border-slate-800/80">
-                            <div className="flex items-center gap-2 flex-grow">
+                    {filteredListings.map((vehicle) => {
+                      const mainImg = vehicle.images && vehicle.images.length > 0 ? vehicle.images[0] : (vehicle.image || '');
+                      return (
+                        <div 
+                          key={vehicle.id}
+                          className="group bg-slate-900/80 border border-slate-800/80 rounded-3xl overflow-hidden hover:border-indigo-500/50 hover:shadow-xl hover:shadow-indigo-500/5 transition-all duration-300 flex flex-col justify-between"
+                        >
+                          {/* Image Header with Tags */}
+                          <div className="relative h-56 w-full overflow-hidden bg-slate-950">
+                            {mainImg && (
                               <img 
-                                src={vehicle.seller.avatar} 
-                                alt={vehicle.seller.name} 
-                                className="h-8 w-8 rounded-full object-cover border border-slate-700"
+                                src={mainImg} 
+                                alt={vehicle.title} 
+                                className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                               />
-                              <div className="text-left">
-                                <p className="text-[10px] text-slate-500 leading-none">Seller</p>
-                                <p className="text-xs font-semibold text-slate-200 leading-tight flex items-center gap-1">
-                                  {vehicle.seller.name}
-                                </p>
-                              </div>
+                            )}
+                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-80" />
+
+                            {/* Float Tags */}
+                            <div className="absolute top-4 left-4 flex flex-col gap-1.5">
+                              {vehicle.featured && (
+                                <span className="bg-gradient-to-r from-orange-500 to-amber-500 text-white text-[10px] font-black tracking-widest uppercase px-3 py-1 rounded-lg flex items-center gap-1 shadow-md">
+                                  <Sparkles size={10} className="fill-white" />
+                                  <span>SPOTLIGHT GOLD</span>
+                                </span>
+                              )}
+                              <span className="bg-slate-950/80 backdrop-blur-md text-indigo-300 text-[10px] font-black tracking-widest uppercase px-2.5 py-1 rounded-lg w-fit">
+                                {vehicle.year}
+                              </span>
                             </div>
 
                             <button 
-                              onClick={() => setSelectedVehicle(vehicle)}
-                              className="bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleFavorite(vehicle.id);
+                              }}
+                              className="absolute top-4 right-4 p-2 bg-slate-950/70 backdrop-blur-md rounded-xl text-slate-300 hover:text-rose-500 hover:scale-105 transition-all"
                             >
-                              <span>View Details</span>
-                              <ChevronRight size={13} />
+                              <Heart size={16} className={favorites.includes(vehicle.id) ? "fill-rose-500 text-rose-500" : ""} />
                             </button>
+
+                            {/* Price Tag Overlay */}
+                            <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between">
+                              <div>
+                                <p className="text-xs text-indigo-300 font-bold uppercase tracking-widest">{vehicle.brand}</p>
+                                <h3 className="font-black text-lg text-white group-hover:text-indigo-400 transition">{vehicle.title}</h3>
+                              </div>
+                              <div className="bg-indigo-600 px-3.5 py-1.5 rounded-xl font-black text-xs text-white shadow-lg">
+                                {formatINR(vehicle.price)}
+                              </div>
+                            </div>
                           </div>
 
+                          {/* Specs Strip */}
+                          <div className="p-5 space-y-4">
+                            <div className="grid grid-cols-3 gap-2 bg-slate-950/40 p-2.5 rounded-2xl border border-slate-800/60 text-center">
+                              <div>
+                                <p className="text-[9px] text-slate-500 font-extrabold uppercase">Mileage</p>
+                                <p className="text-xs font-semibold text-slate-200 mt-0.5">{vehicle.mileage}</p>
+                              </div>
+                              <div>
+                                <p className="text-[9px] text-slate-500 font-extrabold uppercase">Fuel</p>
+                                <p className="text-xs font-semibold text-slate-200 mt-0.5">{vehicle.fuel}</p>
+                              </div>
+                              <div>
+                                <p className="text-[9px] text-slate-500 font-extrabold uppercase">Gearbox</p>
+                                <p className="text-xs font-semibold text-slate-200 mt-0.5 truncate">{vehicle.transmission}</p>
+                              </div>
+                            </div>
+
+                            {/* Location & Seller Info */}
+                            <div className="flex items-center justify-between text-xs text-slate-400">
+                              <span className="flex items-center gap-1.5 text-slate-300 font-medium truncate max-w-[160px]">
+                                <MapPin size={13} className="text-orange-400 flex-shrink-0" />
+                                <span className="truncate">{vehicle.location}</span>
+                              </span>
+                              <span className="bg-indigo-950 text-indigo-300 text-[10px] px-2 py-0.5 rounded-full font-bold">
+                                {vehicle.distance} km away
+                              </span>
+                            </div>
+
+                            {/* Action Button Strip */}
+                            <div className="flex items-center gap-2 pt-2 border-t border-slate-800/80">
+                              <div className="flex items-center gap-2 flex-grow">
+                                <img 
+                                  src={vehicle.seller.avatar} 
+                                  alt={vehicle.seller.name} 
+                                  className="h-8 w-8 rounded-full object-cover border border-slate-700"
+                                />
+                                <div className="text-left">
+                                  <p className="text-[10px] text-slate-500 leading-none">Seller</p>
+                                  <p className="text-xs font-semibold text-slate-200 leading-tight flex items-center gap-1">
+                                    {vehicle.seller.name}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <button 
+                                onClick={() => setSelectedVehicle(vehicle)}
+                                className="bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1"
+                              >
+                                <span>View Details</span>
+                                <ChevronRight size={13} />
+                              </button>
+                            </div>
+
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
 
@@ -1058,7 +1126,7 @@ export default function App() {
           </div>
         )}
 
-        {}
+        {/* Tab 2: Live Chat Center */}
         {activeTab === 'chats' && (
           <div className="max-w-5xl mx-auto bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden grid grid-cols-1 md:grid-cols-3 h-[600px] animate-fade-in">
             
@@ -1175,34 +1243,90 @@ export default function App() {
 
       </main>
 
-      {}
+      {/* DETAIL DRAWER / MODAL INSPECTOR WITH SLIDABLE THUMBNAIL GALLERY */}
       {selectedVehicle && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-fade-in">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl relative">
             
             {/* Close Button */}
             <button 
               onClick={() => setSelectedVehicle(null)}
-              className="absolute top-4 right-4 z-10 p-2 bg-slate-950/60 backdrop-blur-md text-slate-400 hover:text-white rounded-xl"
+              className="absolute top-4 right-4 z-20 p-2 bg-slate-950/60 backdrop-blur-md text-slate-400 hover:text-white rounded-xl transition"
             >
               <X size={18} />
             </button>
 
-            {/* Banner Cover */}
-            <div className="relative h-64 bg-slate-950">
-              <img src={selectedVehicle.image} alt={selectedVehicle.title} className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-6">
-                <span className="bg-indigo-500 text-white text-[10px] font-black tracking-widest uppercase px-2.5 py-1 rounded-md">
-                  {selectedVehicle.category}
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-black text-white mt-1.5">{selectedVehicle.title}</h2>
-                <p className="text-sm text-slate-300 font-semibold">{selectedVehicle.brand} • {selectedVehicle.model}</p>
-              </div>
-            </div>
+            {/* Banner Cover with Multi-Image Navigation */}
+            {(() => {
+              const itemImages = selectedVehicle.images && selectedVehicle.images.length > 0 
+                ? selectedVehicle.images 
+                : [selectedVehicle.image];
+              const activeImg = itemImages[activeModalImageIndex] || selectedVehicle.image;
+
+              return (
+                <div className="relative h-72 bg-slate-950 flex flex-col justify-end">
+                  <img src={activeImg} alt={selectedVehicle.title} className="absolute inset-0 w-full h-full object-cover transition-all duration-300" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/10 to-transparent" />
+                  
+                  {/* Gallery Arrows if multiple photos */}
+                  {itemImages.length > 1 && (
+                    <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 flex justify-between pointer-events-none z-10">
+                      <button 
+                        onClick={() => setActiveModalImageIndex(prev => (prev === 0 ? itemImages.length - 1 : prev - 1))}
+                        className="p-2 bg-slate-900/80 hover:bg-indigo-600 text-white rounded-full pointer-events-auto transition"
+                      >
+                        <ChevronLeft size={16} />
+                      </button>
+                      <button 
+                        onClick={() => setActiveModalImageIndex(prev => (prev === itemImages.length - 1 ? 0 : prev + 1))}
+                        className="p-2 bg-slate-900/80 hover:bg-indigo-600 text-white rounded-full pointer-events-auto transition"
+                      >
+                        <ChevronRight size={16} />
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="relative p-6 z-10">
+                    <span className="bg-indigo-500 text-white text-[10px] font-black tracking-widest uppercase px-2.5 py-1 rounded-md">
+                      {selectedVehicle.category}
+                    </span>
+                    <h2 className="text-2xl sm:text-3xl font-black text-white mt-1.5 leading-tight">{selectedVehicle.title}</h2>
+                    <p className="text-sm text-slate-300 font-semibold">{selectedVehicle.brand} • {selectedVehicle.model}</p>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Content info grid */}
             <div className="p-6 space-y-6">
+
+              {/* Thumbnails Strip Selector */}
+              {(() => {
+                const itemImages = selectedVehicle.images && selectedVehicle.images.length > 0 
+                  ? selectedVehicle.images 
+                  : [selectedVehicle.image];
+
+                if (itemImages.length <= 1) return null;
+
+                return (
+                  <div className="space-y-2">
+                    <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Multi-Angle Inspection Gallery ({itemImages.length} Photos)</p>
+                    <div className="flex gap-2 overflow-x-auto pb-1">
+                      {itemImages.map((img, index) => (
+                        <button
+                          key={index}
+                          onClick={() => setActiveModalImageIndex(index)}
+                          className={`h-14 w-20 rounded-xl overflow-hidden flex-shrink-0 border-2 transition ${
+                            activeModalImageIndex === index ? 'border-indigo-500 scale-95' : 'border-slate-800 hover:border-slate-600'
+                          }`}
+                        >
+                          <img src={img} alt="Thumbnail preview" className="w-full h-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
               
               {/* Pricing Details */}
               <div className="flex flex-wrap items-center justify-between gap-4 bg-slate-950/40 border border-slate-800/80 p-4 rounded-2xl">
@@ -1281,7 +1405,6 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Explicit Contact fields */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                     <div className="flex items-center gap-2.5 text-xs text-slate-300 bg-slate-900/60 p-3 rounded-xl border border-slate-800/50">
                       <Phone size={14} className="text-indigo-400" />
@@ -1293,7 +1416,6 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Trigger buttons without using native alerts */}
                   <div className="flex gap-2.5 pt-2">
                     <button 
                       onClick={() => triggerToast(`📞 Calling seller at ${selectedVehicle.seller.phone}...`)}
@@ -1347,7 +1469,7 @@ export default function App() {
         </div>
       )}
 
-      {}
+      {/* MODAL: SELL AD FORM WITH MULTI-IMAGE DRILLDOWN */}
       {showSellModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl relative">
@@ -1366,7 +1488,7 @@ export default function App() {
               <button 
                 type="button"
                 onClick={() => {
-                  setUploadedImageBase64('');
+                  setUploadedImages([]);
                   setShowSellModal(false);
                 }}
                 className="p-2 bg-slate-950/60 backdrop-blur-md text-slate-400 hover:text-white rounded-xl"
@@ -1406,7 +1528,7 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Dynamic Category dropdown based on active type */}
+              {/* Dynamic Category dropdown */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-400 uppercase">Category Segment</label>
                 <select 
@@ -1511,7 +1633,7 @@ export default function App() {
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase">Seller / Merchant Name</label>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">Seller Name</label>
                   <input 
                     type="text" 
                     placeholder="e.g. Aditya Raj"
@@ -1522,7 +1644,7 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Proximity / Coordinate Selection Map */}
+              {/* Interactive Coordinate Pin Selector Map */}
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-400 uppercase flex items-center gap-1.5">
                   <MapPin size={14} className="text-orange-500" />
@@ -1544,7 +1666,6 @@ export default function App() {
                     }}
                   />
 
-                  {/* Highlight current Landmark sectors */}
                   <div className="absolute top-4 left-6 text-[9px] text-slate-500 font-bold z-0 pointer-events-none">Boring Road District</div>
                   <div className="absolute bottom-6 right-8 text-[9px] text-slate-500 font-bold z-0 pointer-events-none">Bailey Road Sectors</div>
 
@@ -1624,30 +1745,49 @@ export default function App() {
                 </div>
               </div>
 
-              {/* REAL PICTURE FILE UPLOADER */}
+              {/* MULTI-IMAGE DRILLDOWN PICTURE FILE UPLOADER */}
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-400 uppercase flex items-center gap-1.5">
                   <Upload size={14} className="text-indigo-400" />
-                  <span>Upload Actual Vehicle Picture</span>
+                  <span>Upload Actual Vehicle Pictures (Up to 3 Photos)</span>
                 </label>
                 <div className="bg-slate-950 border-2 border-dashed border-slate-800 hover:border-indigo-500/50 rounded-2xl p-4 transition text-center relative">
                   <input 
                     type="file" 
                     ref={fileInputRef}
+                    multiple
                     accept="image/*"
                     onChange={handleImageFileChange}
                     className="hidden"
                   />
-                  {uploadedImageBase64 ? (
-                    <div className="relative h-28 w-full max-w-xs mx-auto rounded-xl overflow-hidden group">
-                      <img src={uploadedImageBase64} alt="Upload preview" className="w-full h-full object-cover" />
-                      <button 
-                        type="button"
-                        onClick={() => setUploadedImageBase64('')}
-                        className="absolute top-2.5 right-2.5 p-1.5 bg-red-600 rounded-lg text-white"
-                      >
-                        <X size={12} />
-                      </button>
+                  
+                  {/* Thumbnails Row preview */}
+                  {uploadedImages.length > 0 ? (
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-3 gap-2.5 max-w-sm mx-auto">
+                        {uploadedImages.map((imgUrl, idx) => (
+                          <div key={idx} className="relative h-20 rounded-xl overflow-hidden group border border-slate-800">
+                            <img src={imgUrl} alt="Upload thumb" className="w-full h-full object-cover" />
+                            <button 
+                              type="button"
+                              onClick={() => handleRemoveUploadedImage(idx)}
+                              className="absolute top-1 right-1 p-1 bg-red-600 rounded-lg text-white hover:bg-red-700 transition"
+                            >
+                              <X size={10} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                      
+                      {uploadedImages.length < 3 && (
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="text-xs text-indigo-400 hover:underline font-semibold"
+                        >
+                          + Add More Photos ({uploadedImages.length}/3)
+                        </button>
+                      )}
                     </div>
                   ) : (
                     <div 
@@ -1657,7 +1797,7 @@ export default function App() {
                       <ImageIcon className="mx-auto text-slate-600 h-10 w-10" />
                       <div>
                         <p className="text-xs font-bold text-slate-300">Click to upload from storage</p>
-                        <p className="text-[10px] text-slate-500">Supports JPG, PNG formats up to 5MB</p>
+                        <p className="text-[10px] text-slate-500">Select multiple files (JPEG / PNG / WebP)</p>
                       </div>
                     </div>
                   )}
@@ -1687,7 +1827,7 @@ export default function App() {
                     </div>
                   </label>
 
-                  {/* Gold (OLX fast matches) */}
+                  {/* Gold */}
                   <label className={`border rounded-2xl p-3 flex flex-col justify-between text-left cursor-pointer transition ${
                     sellForm.premiumTier === 'gold' ? 'bg-orange-500/10 border-orange-500' : 'bg-slate-950/20 border-slate-800/60'
                   }`}>
@@ -1747,10 +1887,10 @@ export default function App() {
         </div>
       )}
 
-      {}
+      {/* SECURE MOCK CHECKOUT PORTAL */}
       {showPaymentModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border-2 border-indigo-500/40 rounded-3xl max-w-md w-full shadow-2xl overflow-hidden relative">
+          <div className="bg-slate-900 border-2 border-indigo-500/40 rounded-3xl max-w-md w-full shadow-2xl overflow-hidden relative animate-slide-up">
             
             {/* Header */}
             <div className="p-6 bg-slate-950/60 border-b border-slate-850 flex items-center justify-between">
@@ -1806,7 +1946,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Secure warning */}
                 <div className="flex items-start gap-2 text-[10px] text-slate-400 bg-indigo-950/20 p-3 rounded-xl border border-indigo-900/30">
                   <ShieldAlert size={16} className="text-indigo-400 flex-shrink-0" />
                   <p>Safe sandbox payment. Real cash charges will NOT be debited. Enter any dummy billing data to confirm transaction.</p>
@@ -1820,7 +1959,7 @@ export default function App() {
                       type="text" 
                       required 
                       defaultValue="Aditya Raj" 
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none" 
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none font-semibold" 
                     />
                   </div>
                   <div className="space-y-1">
